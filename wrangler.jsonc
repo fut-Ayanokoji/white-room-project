@@ -5,12 +5,13 @@
   "compatibility_date": "2026-12-28",
   "workers_dev": true,
   "vars": {
-    "ALLOWED_ORIGIN": "https://fut-ayanokoji.github.io",
-    "OPENAI_MODEL": "gpt-4o-mini"
+    "ALLOWED_ORIGIN": "https://fut-ayanokoji.github.io"
   },
-  "ratelimits": [{
-    "name": "AI_RATE_LIMITER",
-    "namespace_id": "842719",
-    "simple": { "limit": 8, "period": 60 }
-  }]
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "AI_RATE_LIMITER", "namespace_id": "842719", "simple": { "limit": 4, "period": 60 } },
+    { "name": "AI_PROGRAM_LIMITER", "namespace_id": "842720", "simple": { "limit": 1, "period": 60 } },
+    { "name": "FOOD_RATE_LIMITER", "namespace_id": "842721", "simple": { "limit": 3, "period": 60 } },
+    { "name": "FOOD_SEARCH_LIMITER", "namespace_id": "842722", "simple": { "limit": 6, "period": 60 } }
+  ]
 }

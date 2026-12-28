@@ -168,3 +168,26 @@ body{background:radial-gradient(ellipse at 50% -15%,color-mix(in srgb,var(--pane
 @keyframes boxing-a{0%{transform:rotate(-5deg)}100%{transform:rotate(-42deg)}}
 @keyframes boxing-b{0%{transform:rotate(38deg)}100%{transform:rotate(2deg)}}
 @keyframes football-ball{0%,100%{transform:translate(0,0)}50%{transform:translate(13px,-5px)}}
+
+/* White-Room V4: 3D canvas, custom-session builder and food-photo analysis */
+.wr3d-demo{width:100%;max-width:520px;margin:0 auto;padding:12px 12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1}
+.wr3d-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wr3d-canvas{display:block;width:100%;height:270px;max-width:460px;border-radius:16px;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--accent2) 15%,transparent),transparent 67%);touch-action:pan-y}
+.wr3d-controls{display:flex;gap:7px;justify-content:center}
+.wr3d-legend{display:flex;gap:14px;justify-content:center;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+.muscle-key{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.muscle-key.primary{background:#ff9e55}.muscle-key.secondary{background:#64d9ef}
+.demo-targets{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:2px 0}
+.muscle-chip{font-size:9px;letter-spacing:.6px;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:5px 8px;background:var(--surface);color:var(--text)}
+.muscle-chip.primary{border-color:#ff9e5580}.muscle-chip.secondary{border-color:#64d9ef80}
+.custom-workout-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.manual-exercise-row{background:color-mix(in srgb,var(--panel2) 76%,transparent);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px}
+.manual-exercise-row .section-row{margin:0 0 9px}
+.manual-exercise-row .field input,.manual-exercise-row input{min-width:0;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text);margin-top:5px}
+.food-estimate-card{border-color:color-mix(in srgb,var(--accent2) 45%,var(--line))}
+.food-estimate-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.food-estimate-row:last-of-type{border-bottom:0}
+.food-estimate-row label{min-width:100px;display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.food-estimate-row input{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.exercise-stage .wr3d-canvas{height:250px}
+@media(max-width:650px){.wr3d-canvas{height:230px}.exercise-stage .wr3d-canvas{height:220px}.wr3d-head{align-items:flex-start;flex-direction:column}.custom-workout-actions{max-width:145px}.manual-exercise-row .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.food-estimate-row{align-items:flex-start}}

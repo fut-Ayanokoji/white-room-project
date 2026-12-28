@@ -1,63 +1,73 @@
-# Activer l'IA Cloud — White-Room Project
+# Activer l'IA Cloud gratuite — White-Room Project V4
 
-L'application fonctionne sans ce service : le générateur local reste disponible hors ligne. Ce guide active en plus la génération Cloud des séances OneShot et des programmes de 30 jours.
+White-Room garde son générateur local et ses données sur l'appareil. Cette configuration ajoute, sans clé OpenAI ni secret API payant, les fonctions cloud de génération sportive et d'analyse de repas avec **Cloudflare Workers AI**.
 
 ## Ce qu'il faut
 
-- Un compte Cloudflare pour héberger le Worker.
+- Un compte Cloudflare avec accès à Workers et Workers AI.
 - Node.js et npm installés sur le PC.
-- Une clé API OpenAI avec une méthode de facturation et des limites d'utilisation configurées. **La facturation API est distincte d'un abonnement ChatGPT.**
-- Le dossier racine du projet, celui qui contient `index.html`, `worker.js` et `wrangler.jsonc`.
+- Le dossier extrait de cette archive, contenant `worker.js` et `wrangler.jsonc`.
 
-## 1. Préparer la clé API
+Le quota gratuit Workers AI est de **10 000 Neurons par jour**, partagé par les usages qui passent par le compte. Le quota est réinitialisé chaque jour à 00:00 UTC. Une fois le quota Free atteint, les nouvelles inférences échouent jusqu'à la réinitialisation ; le Worker ne déclenche pas une facturation OpenAI. Vérifie toujours les conditions affichées dans ton tableau de bord Cloudflare. Voir les [tarifs et quotas Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 
-Crée une clé API dans le tableau de bord OpenAI Platform. Garde-la privée. Ne l'envoie pas dans GitHub, dans une capture d'écran ou dans le champ de paramètres de l'application.
+## 1. Déployer le Worker
 
-## 2. Déployer le Worker Cloudflare
-
-1. Ouvre le dossier `white-room-project` extrait du ZIP dans l’Explorateur Windows.
-2. Clique dans la barre d'adresse du dossier, écris `cmd` puis appuie sur Entrée. Une fenêtre de terminal s’ouvre à la racine du projet, là où se trouve `wrangler.jsonc`.
-3. Exécute les commandes suivantes une par une :
+1. Ouvre le dossier `white-room-project` extrait du ZIP dans l'Explorateur Windows.
+2. Clique dans la barre d'adresse du dossier, écris `cmd` puis appuie sur Entrée. La fenêtre de terminal doit s'ouvrir à l'endroit où se trouvent `worker.js` et `wrangler.jsonc`.
+3. Exécute ces commandes une par une :
 
 ```bash
 npx wrangler login
 npx wrangler deploy
-npx wrangler secret put OPENAI_API_KEY
 ```
 
-La première commande ouvre le navigateur pour autoriser Wrangler à utiliser ton compte Cloudflare. Si npm demande l'autorisation d'utiliser Wrangler, accepte.
+La première commande ouvre le navigateur pour autoriser Wrangler à utiliser ton compte Cloudflare. La seconde publie le Worker et configure le binding Workers AI `AI` défini dans `wrangler.jsonc`. Le générateur sportif utilise `@cf/meta/llama-3.1-8b-instruct-fast` ; la reconnaissance photo utilise `@cf/meta/llama-3.2-11b-vision-instruct`.
 
-La deuxième commande publie le Worker. La troisième demande la clé API : colle-la dans le terminal et valide. La clé est enregistrée côté Cloudflare ; elle n'est pas ajoutée aux fichiers du projet.
+**Il ne faut pas exécuter `wrangler secret put OPENAI_API_KEY` : cette version n'utilise plus OpenAI et ne demande aucune clé API OpenAI.**
 
-Le déploiement affiche une adresse se terminant par `workers.dev`. Copie l'adresse complète, par exemple `https://white-room-project-ai.ton-identifiant.workers.dev` (ceci est un exemple, pas ton adresse réelle).
+Wrangler affiche une adresse qui se termine par `workers.dev`. Copie l'adresse complète affichée par TON terminal. Exemple fictif : `https://white-room-project-ai.example.workers.dev`.
 
-## 3. Relier l'application au Worker
+## 2. Relier l'application au Worker
 
-1. Ouvre White-Room Project.
-2. Va dans **Paramètres**.
-3. Dans **Intelligence Cloud**, colle l'adresse `workers.dev` dans **URL du générateur IA sécurisé**.
-4. Quitte le champ pour enregistrer, puis ferme les paramètres.
+1. Ouvre White-Room Project V4.
+2. Va dans **Paramètres → Intelligence Cloud**.
+3. Colle l'adresse `workers.dev` dans **URL du générateur IA sécurisé**. Colle l'URL de base, sans `/api/generate` et sans `/api/food-estimate`.
+4. Quitte le champ pour enregistrer.
 
-L'application ajoute automatiquement `/api/generate`. Ne colle pas ta clé API dans l'application.
+L'application appelle ensuite les routes nécessaires : `/api/generate`, `/api/food-estimate`, `/api/vision-activate` et `/api/food-search`.
 
-## 4. Vérifier
+## 3. Activer une première fois le modèle Vision
 
-- Avec Internet et l'URL du Worker configurée, génère une séance OneShot : l'application tente l'IA Cloud.
-- Après génération, la séance est enregistrée localement et reste accessible hors ligne.
-- Sans Internet, sans Worker ou si l'IA répond avec une erreur, le générateur local prend le relais.
+La première utilisation de `@cf/meta/llama-3.2-11b-vision-instruct` nécessite l'acceptation de la licence Meta et de sa politique d'utilisation. Dans **Paramètres → Intelligence Cloud**, appuie une fois sur **Activer le modèle Vision** et suis le retour affiché. Cette activation ne crée pas de clé OpenAI ni de facturation OpenAI. Consulte la [fiche officielle du modèle Vision](https://developers.cloudflare.com/workers-ai/models/llama-3.2-11b-vision-instruct/).
 
-## Sécurité et coûts
+Une fois activé, l'onglet Santé peut envoyer la photo compressée au Worker pour obtenir une proposition d'aliments, de portions et de macros. Vérifie toujours les aliments et les quantités avant de les enregistrer : une photo ne permet pas de peser précisément un repas.
 
-Le Worker garde la clé API côté serveur, vérifie l'origine du site, limite les requêtes à 8 par minute et rejette les requêtes trop volumineuses. La limitation Cloudflare est indicative et se compte par adresse IP et localisation ; plusieurs amis partageant une même adresse IP peuvent partager le quota. Cette protection convient à un essai personnel, mais **elle ne remplace pas une authentification, un quota par utilisateur ou un CAPTCHA pour une ouverture publique à grande échelle**.
+## 4. Limites d'utilisation configurées
 
-Chaque génération Cloud consomme l'API. Configure un budget/une limite de dépense dans ton compte API et surveille l'usage. Le profil sportif, l'inventaire, les limitations indiquées et les dernières séances sont transmis au service IA pour personnaliser les résultats. N'envoie que les informations que tu acceptes de partager.
+Le Worker refuse les requêtes trop fréquentes par adresse IP :
 
-## Réglages techniques
+| Fonction | Limite par IP |
+|---|---:|
+| Séance OneShot | 4 par minute |
+| Programme de 30 jours | 1 par minute |
+| Analyse de photo alimentaire | 3 par minute |
+| Recherche Open Food Facts | 6 par minute |
 
-Dans `wrangler.jsonc` :
+Ces plafonds réduisent les abus, mais ne représentent pas un quota individuel : plusieurs utilisateurs derrière la même IP partagent une limite, et des IP différentes partagent toujours le quota quotidien Workers AI du compte. Le quota gratuit Cloudflare constitue le plafond d'inférence de l'offre Free ; une fois épuisé, les inférences sont refusées jusqu'au renouvellement. Surveille le tableau de bord Cloudflare si tu partages l'application.
 
-- `ALLOWED_ORIGIN` doit rester `https://fut-ayanokoji.github.io` pour ce dépôt GitHub Pages. Il s'agit de l'origine, sans `/white-room-project/`.
-- `OPENAI_MODEL` sélectionne le modèle API. Le défaut est `gpt-4o-mini`.
-- `ratelimits[0].namespace_id` doit être un entier unique dans ton compte Cloudflare. Si Wrangler signale un conflit, remplace `842719` par un autre entier, puis redéploie.
+## 5. Si Wrangler signale un conflit de namespace
 
-Si tu changes de domaine GitHub Pages ou utilises un domaine personnalisé, adapte `ALLOWED_ORIGIN` à l'origine exacte du nouveau site puis redéploie.
+Dans `wrangler.jsonc`, chaque `namespace_id` de `ratelimits` doit être un entier unique. Si Cloudflare signale qu'un identifiant est déjà utilisé, remplace la valeur concernée par un autre entier non utilisé, enregistre, puis relance :
+
+```bash
+npx wrangler deploy
+```
+
+Ne modifie pas `ALLOWED_ORIGIN` pour le dépôt actuel : il doit rester `https://fut-ayanokoji.github.io` (origine seule, sans `/white-room-project/`). Si tu changes le domaine public, ajuste cette valeur et redéploie.
+
+## 6. Utilisation hors ligne et confidentialité
+
+- Les séances créées, programmes téléchargés, repas confirmés et données de santé restent enregistrés localement et consultables hors ligne.
+- Sans connexion, la génération locale continue à fonctionner. L'analyse de photo par IA et la recherche distante Open Food Facts nécessitent Internet ; l'ajout manuel et le catalogue local restent disponibles.
+- Pour une génération Cloud, le Worker reçoit le contexte sportif utile. Pour l'analyse alimentaire, l'image et la description éventuelle sont transmises à Cloudflare pour l'inférence. Le code du Worker ne crée pas de bibliothèque de photos utilisateur.
+- Ne transmets que les informations que tu acceptes de partager et consulte les règles de confidentialité des services tiers utilisés.

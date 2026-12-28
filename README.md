@@ -1,78 +1,49 @@
-# White-Room Project
+# White-Room Project — V4
 
-Application fitness mobile-first, installable sur Android comme PWA. Cette version conserve l'interface de la première livraison et améliore le catalogue, la logique locale, les démonstrations et les thèmes.
+Application fitness mobile-first, installable sur Android comme PWA. Cette mise à jour conserve l'interface et les données locales, puis ajoute Workers AI, l'analyse alimentaire, les séances personnelles et une démonstration de mouvements en mannequin stylisé à projection 3D (Canvas 2D).
 
-## Nouveautés de la version 3
+## Fonctionnalités V4
 
-- Catalogue de 130 mouvements structurés par muscles principaux/secondaires, zone, pattern, niveau, type et matériel requis. Des variantes au poids du corps couvrent mieux les petits groupes musculaires (épaules, biceps, triceps, avant-bras, adducteurs, abducteurs, mollets et tibial antérieur).
-- Recherche et consultation du catalogue depuis Workout.
-- Sélection stricte sur les muscles principaux : les muscles secondaires ne suffisent plus à faire entrer un exercice dans une séance ciblée.
-- Inventaire détaillé de 36 équipements dans le profil et dans OneShot (supports, charges, résistance, accessoires, cardio et football). Les exercices à matériel ne sont proposés que si les équipements nécessaires sont cochés. Les équipements alternatifs (par exemple haltère OU kettlebell) sont pris en charge.
-- Évaluation athlétique : expérience déclarée, endurance et coordination auto-évaluées, plus tests facultatifs de pompes, squats en 60 secondes et gainage ; le générateur local adapte niveau, volume, repos et complexité. Le moteur Cloud reçoit également les performances détaillées enregistrées (séries, répétitions et charges). Les performances d'entraînement récentes contribuent à éviter les répétitions.
-- Génération locale de programmes de 30 jours et OneShot avec règles de diversification, couverture des muscles sélectionnés et quatre phases de progression (adaptation, hausse graduelle du nombre de séries, intensification contrôlée, puis semaine de consolidation/décharge).
-- Démonstration vectorielle animée pendant l'exercice. Il s'agit d'une animation illustrative, et non d'une vidéo biomécanique capturée.
-- Thèmes complets : fond, panneaux, surfaces, cartes, boutons, navigation, textes, bordures, illustrations et couleurs d'accent.
-- Les paramètres et données existantes restent en local ; la version 3 ne supprime pas le profil, l'historique ou les données déjà enregistrées.
+- **IA Cloud sans OpenAI** : Cloudflare Workers AI pour générer des séances OneShot et des programmes. Le générateur local reste le fallback et les résultats sont sauvegardés localement.
+- **Caméra alimentaire** : envoi d'une image compressée à `/api/food-estimate`, identification indicative des aliments et portions, macros modifiables avant validation. Le modèle Vision nécessite une première activation de licence Meta depuis les paramètres.
+- **Catalogue alimentaire élargi** : aliments courants et variantes, dont glace et sorbets ; recherche distante Open Food Facts avec cache local lorsque le Worker et Internet sont disponibles.
+- **Séances personnelles** : créer et sauvegarder des séances avec exercices, séries, répétitions ou durée, charge, repos et durée totale ; démarrer une séance ou l'enregistrer comme effectuée. Les calories sont estimées de façon indicative selon le contenu, le volume, les repos, la durée et le poids de profil.
+- **Démonstrations de mouvements à projection 3D** : mannequin rendu localement sur Canvas, avec mouvement par famille d'exercices et groupes musculaires principaux/secondaires mis en évidence. Cette visualisation est pédagogique et simplifiée, pas une capture de mouvement professionnelle.
+- **Pas** : comptage par événements de mouvement tant que la PWA reste ouverte et active ; import de fichiers CSV/JSON lorsque le podomètre tiers sait exporter ses données.
+- **Offline** : historique, séances, programmes téléchargés, données et catalogue local sont conservés sur l'appareil.
 
-## Mise à jour du dépôt GitHub existant
+## IA Cloud gratuite (optionnelle)
 
-Le guide étape par étape est dans `MISE-A-JOUR-GITHUB.md`. Il explique comment remplacer les fichiers à la racine du repository actuel sans le recréer.
+Le Worker utilise le binding Cloudflare Workers AI. Aucun secret `OPENAI_API_KEY` n'est utilisé. Le quota Workers AI Free est limité à 10 000 Neurons par jour et partagé par les utilisateurs du Worker ; à l'épuisement, les inférences sont refusées jusqu'à la réinitialisation du quota. Les limites par IP ajoutées dans `wrangler.jsonc` réduisent les abus mais ne créent pas un quota individuel.
+
+Déploiement et activation : voir `CLOUD-AI-SETUP-FR.md`. Après déploiement, coller l'URL de base `workers.dev` dans **Paramètres → Intelligence Cloud**. Ne coller aucune clé secrète dans l'application ou GitHub.
 
 ## Installation Android / publication statique
 
-1. Publier tous les fichiers de ce dossier à la racine du dépôt GitHub Pages (notamment `index.html`, `app.js`, `styles.css`, `sw.js`, `manifest.webmanifest` et les icônes).
+1. Publier tous les fichiers à la racine du dépôt GitHub Pages (notamment `index.html`, `app.js`, `exercise-3d.js`, `styles.css`, `sw.js`, `manifest.webmanifest` et les icônes).
 2. Dans GitHub : **Settings → Pages → Deploy from a branch → main → /(root)**.
 3. Ouvrir l'adresse GitHub Pages dans Chrome Android.
 4. Choisir **Installer l'application** ou **Ajouter à l'écran d'accueil**.
-5. Fermer complètement l'ancienne PWA puis la rouvrir après publication afin que le Service Worker v4 charge les nouveaux fichiers.
+5. Fermer complètement l'ancienne PWA puis la rouvrir afin que le Service Worker V5 charge les nouveaux fichiers.
 
-## Génération IA Cloud (facultative, nécessite une clé API facturée)
+Le dépôt existant se met à jour sans changer le repository : suivre `MISE-A-JOUR-GITHUB.md`.
 
-Le mode local fonctionne sans Internet après le premier chargement. L'IA Cloud n'est activée qu'une fois le Worker déployé et son URL configurée dans **Paramètres → Intelligence Cloud**. La clé OpenAI ne doit JAMAIS être placée dans `app.js`, dans GitHub ou dans le champ de l'application. Elle reste un secret Cloudflare côté serveur.
+## Limites connues
 
-### Déployer le backend Cloudflare Workers
+- Une PWA ne peut pas lire directement les données privées d'une autre application Android ni garantir le comptage de pas en arrière-plan. La synchronisation directe podomètre/Health Connect demandera une future passerelle Android native. En attendant, l'import CSV/JSON est disponible pour les podomètres qui proposent un export.
+- Le compteur de pas par capteur fonctionne seulement lorsque le navigateur maintient l'application active ; le comportement varie selon l'appareil et les permissions disponibles.
+- L'analyse photo ne peut pas mesurer précisément les poids ni reconnaître parfaitement les ingrédients cachés. Vérifier les suggestions et portions avant validation.
+- La recherche Open Food Facts et l'IA Vision nécessitent une connexion. Le catalogue local et l'ajout manuel restent disponibles hors ligne.
+- L'estimation calorique de séance n'est pas une mesure physiologique. Les calories des aliments dépendent des portions et des données nutritionnelles disponibles.
+- La démonstration de mouvement est un mannequin stylisé à projection 3D (Canvas 2D) stylisé. Elle illustre des familles de mouvements et des zones musculaires, sans prétendre montrer exactement la biomécanique de toutes les variantes.
+- Les tests de performance sont facultatifs. Ne réalise pas d'effort maximal en cas de douleur, de symptômes ou de contre-indication ; interrompt tout exercice douloureux.
 
-Le fichier `worker.js` contient un Worker côté serveur qui utilise l'API Responses d'OpenAI et des sorties JSON structurées. Le Worker valide que les IDs d'exercices existent dans le catalogue, vérifie l'origine GitHub Pages et applique un limiteur de requêtes Cloudflare.
+## Fichiers principaux
 
-Prérequis : un compte Cloudflare, Node.js/npm, une clé API OpenAI avec facturation/limites configurées et la CLI Wrangler. Une génération Cloud consomme des crédits API ; surveille le budget et les limites du compte.
-
-Depuis un terminal ouvert à la racine du dossier du projet (celui qui contient `index.html` et `worker.js`) :
-
-```bash
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put OPENAI_API_KEY
-```
-
-La première commande de déploiement crée le Worker. La dernière commande ajoute ensuite la clé API comme secret chiffré et publie une nouvelle version. Colle la clé API dans le terminal Wrangler ; ne l'écris jamais dans ce dépôt. Le Worker doit être déployé avec :
-
-- `ALLOWED_ORIGIN` défini sur l'origine réelle de GitHub Pages (pour ce dépôt : `https://fut-ayanokoji.github.io`, sans `/white-room-project/`).
-- `OPENAI_MODEL` : modèle API compatible Structured Outputs. Le défaut du fichier est `gpt-4o-mini`, modifiable dans `wrangler.jsonc`.
-- La liaison `AI_RATE_LIMITER` définie dans `wrangler.jsonc`. Si `namespace_id` est déjà utilisé dans ton compte Cloudflare, remplace `842719` par un autre entier unique avant le déploiement.
-
-Après déploiement, copie l'adresse `https://...workers.dev` affichée par Wrangler. Dans l'application : **Paramètres → Intelligence Cloud → URL du générateur IA sécurisé**, colle uniquement cette URL. Le client ajoute automatiquement `/api/generate`.
-
-Le Worker envoie au modèle les informations du profil sportif, les tests fournis, l'inventaire de matériel, les dernières séances et le catalogue d'exercices afin d'adapter la programmation. Il demande `store:false` à l'API Responses. Ne renseigne que les informations utiles et consenties ; cette fonction nécessite une connexion Internet et une clé API valide.
-
-Le limiteur Worker fourni est une protection de base et son comptage Cloudflare est approximatif, par localisation et par adresse IP. Des personnes partageant la même IP peuvent partager cette limite. Pour un usage public à grande échelle, ajoute authentification, quota par utilisateur et supervision des coûts.
-
-### Contrat API
-
-`POST /api/generate` accepte `kind: "oneshot"` ou `kind: "program"`. Le serveur renvoie exclusivement des IDs du catalogue fourni et les résultats sont revérifiés côté client avant sauvegarde locale. Si l'IA Cloud est absente ou indisponible, OneShot et les programmes retombent sur le générateur local.
-
-## Données conservées et limites
-
-- Les séances générées sont sauvegardées localement et restent consultables hors ligne. Une nouvelle génération n'a pas besoin de connexion après téléchargement.
-- Les programmes créés avec une ancienne version ne sont pas automatiquement remplacés : supprime l'ancien programme et recrée-le pour bénéficier du nouveau moteur.
-- Les anciennes données (profil, journal, historique, programmes, sauvegardes JSON) sont préservées. Les profils précédents qui indiquaient simplement « matériel : oui » sont migrés avec les haltères comme valeur de départ ; vérifie et corrige l'inventaire dans **Workout → Modifier mon profil**.
-- L'illustration animée est une représentation pédagogique stylisée : elle ne remplace pas un coach ni une vidéo montrant exactement la biomécanique de chaque variante.
-- Les calories, capacités et niveaux sont des estimations. Les tests sont facultatifs ; ne les réalise pas en cas de douleur ou de contre-indication.
-- Les calories et besoins énergétiques ne sont pas des mesures médicales.
-
-## Fichiers
-
-- `index.html`, `styles.css`, `app.js` : PWA.
-- `manifest.webmanifest`, `sw.js`, `icon-*` : installation et fonctionnement hors ligne.
-- `worker.js`, `wrangler.jsonc` : intégration optionnelle IA Cloud.
-- `MISE-A-JOUR-GITHUB.md` : procédure de mise à jour du repository existant.
-- `.gitignore` : exclut les clés et fichiers locaux du dépôt.
+- `index.html`, `styles.css`, `app.js` : application PWA.
+- `exercise-3d.js` : moteur local des démonstrations 3D procédurales.
+- `manifest.webmanifest`, `sw.js`, `icon-*` : installation et cache hors ligne.
+- `worker.js`, `wrangler.jsonc` : backend Cloudflare Workers AI optionnel.
+- `CLOUD-AI-SETUP-FR.md` : déploiement du Worker sans clé OpenAI.
+- `MISE-A-JOUR-GITHUB.md` : mise à jour du dépôt GitHub existant.
+- `CHANGELOG.md` : journal des changements.
