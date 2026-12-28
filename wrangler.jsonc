@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "white-room-project-ai",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-28",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://fut-ayanokoji.github.io",
+    "OPENAI_MODEL": "gpt-4o-mini"
+  },
+  "ratelimits": [{
+    "name": "AI_RATE_LIMITER",
+    "namespace_id": "842719",
+    "simple": { "limit": 8, "period": 60 }
+  }]
+}
